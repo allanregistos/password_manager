@@ -22,8 +22,6 @@ import {
   createEncryptedRecord,
   deleteEncryptedRecord,
   listEncryptedRecords,
-  removeCredentialFolder,
-  setCredentialFolder,
   updateEncryptedRecord,
 } from "@/lib/vault-repository";
 import type {
@@ -370,33 +368,42 @@ export function VaultProvider({ children }: PropsWithChildren) {
         recordKey: originalRow?.record_key,
       });
       const saved = id
-        ? await updateEncryptedRecord("pass_credentials", id, envelope)
-        : await createEncryptedRecord("pass_credentials", envelope);
-      const previousFolderId = existing?.folderId ?? null;
-      if (folderId !== null && String(folderId) !== String(previousFolderId)) {
-        await setCredentialFolder(saved.id, folderId);
-      } else if (folderId === null && previousFolderId !== null) {
-        await removeCredentialFolder(saved.id);
+        ? await updateEncryptedRecord("pass_credentials", id, envelope, folderId)
+        : await createEncryptedRecord("pass_credentials", envelope, folderId);
+      let resolvedSaved = saved;
+      if (saved.id === undefined) {
+        const records = await listEncryptedRecords("pass_credentials");
+        resolvedSaved =
+          records.find((record) => record.record_key === envelope.record_key) ??
+          saved;
+      }
+      if (resolvedSaved.id === undefined) {
+        throw new Error("Credential was created but its record identifier was unavailable.");
       }
 
       const nextRecord: EncryptedRecord = {
-        ...saved,
+        ...resolvedSaved,
         ...envelope,
         folder: folderId === null ? null : { id: folderId },
       };
       setEncryptedCredentials((current) => [
         nextRecord,
-        ...current.filter((record) => String(record.id) !== String(saved.id)),
+        ...current.filter(
+          (record) => String(record.id) !== String(resolvedSaved.id)
+        ),
       ]);
       setCredentials((current) => [
         {
           ...values,
-          id: saved.id,
+          id: resolvedSaved.id,
           folderId,
-          createdAt: saved.createdAt ?? existing?.createdAt,
-          updatedAt: saved.updatedAt ?? new Date().toISOString(),
+          createdAt: resolvedSaved.createdAt ?? existing?.createdAt,
+          updatedAt: resolvedSaved.updatedAt ?? new Date().toISOString(),
         },
-        ...current.filter((credential) => String(credential.id) !== String(saved.id)),
+        ...current.filter(
+          (credential) =>
+            String(credential.id) !== String(resolvedSaved.id)
+        ),
       ]);
     },
     [
@@ -468,7 +475,20 @@ export function VaultProvider({ children }: PropsWithChildren) {
         (credential) => String(credential.folderId) === String(id)
       );
       for (const credential of assigned) {
-        await removeCredentialFolder(credential.id);
+        const original = encryptedCredentials.find(
+          (record) => String(record.id) === String(credential.id)
+        );
+        if (!original) {
+          throw new Error("Credential is unavailable.");
+        }
+        const { id: _, createdAt: __, updatedAt: ___, folder: ____, ...values } =
+          original;
+        await updateEncryptedRecord(
+          "pass_credentials",
+          credential.id,
+          values,
+          null
+        );
         setCredentials((current) =>
           current.map((item) =>
             String(item.id) === String(credential.id)
@@ -492,7 +512,7 @@ export function VaultProvider({ children }: PropsWithChildren) {
         current.filter((folder) => String(folder.id) !== String(id))
       );
     },
-    [credentials]
+    [credentials, encryptedCredentials]
   );
 
   useEffect(() => {

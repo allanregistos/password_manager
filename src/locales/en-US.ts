@@ -167,6 +167,8 @@ export const starter = {
   "pm.credential.save.success": "Credential updated.",
   "pm.credential.tags.placeholder": "Separate tags with commas",
   "pm.credential.updatedAt": "Last updated",
+  "pm.credential.validation.duplicate": "A credential with the same website and username already exists.",
+  "pm.credential.validation.password": "Enter a password.",
   "pm.credential.validation.title": "Enter a name for this credential.",
   "pm.credential.validation.website": "Enter a valid website URL beginning with http:// or https://.",
   "pm.credential.edit.title": "Edit credential",

@@ -160,6 +160,8 @@ export const starter = {
   "pm.credential.save.success": "凭据已更新。",
   "pm.credential.tags.placeholder": "使用逗号分隔多个标签",
   "pm.credential.updatedAt": "最后更新",
+  "pm.credential.validation.duplicate": "已有凭据使用相同的网站和用户名。",
+  "pm.credential.validation.password": "请输入密码。",
   "pm.credential.validation.title": "请输入凭据名称。",
   "pm.credential.validation.website": "请输入以 http:// 或 https:// 开头的有效网址。",
   "pm.credential.edit.title": "编辑凭据",

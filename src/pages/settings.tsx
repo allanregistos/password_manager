@@ -1,11 +1,13 @@
 import { useTranslate } from "@refinedev/core";
-import { AlertTriangle, Clock3, LockKeyhole, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Clock3, Download, LockKeyhole, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { VaultGate } from "@/components/vault/vault-gate";
 import { VaultPageHeader } from "@/components/vault/page-header";
+import { buildVaultCsv } from "@/lib/vault-export";
 import { useVault } from "@/providers/vault-provider";
 
 export function SettingsPage() {
@@ -18,7 +20,31 @@ export function SettingsPage() {
 
 function SettingsContent() {
   const translate = useTranslate();
-  const { lock } = useVault();
+  const { credentials, folders, lock } = useVault();
+
+  const exportVault = () => {
+    if (
+      !window.confirm(
+        "Download plaintext vault data? Anyone with this file will be able to read usernames and passwords. Store it only in an approved encrypted/offline location."
+      )
+    ) {
+      return;
+    }
+
+    const csv = buildVaultCsv(credentials, folders);
+    const blob = new Blob(["\uFEFF", csv], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `password-manager-export-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success("Plaintext vault export downloaded.");
+  };
 
   return (
     <div className="space-y-6">
@@ -89,6 +115,31 @@ function SettingsContent() {
             <Button variant="outline" onClick={lock}>
               <LockKeyhole />
               {translate("pm.settings.lockNow", { ns: "starter" }, "Lock vault now")}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Download className="size-5 text-primary" />
+            Plaintext backup export
+          </CardTitle>
+          <CardDescription>
+            Download the currently unlocked vault as plaintext CSV for an approved
+            fail-safe backup.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col gap-4 rounded-lg border border-destructive/30 bg-destructive/5 p-4 sm:flex-row sm:items-center">
+            <AlertTriangle className="size-5 shrink-0 text-destructive" />
+            <p className="flex-1 text-sm text-muted-foreground">
+              The export is not encrypted by this application. Store it in an
+              approved encrypted/offline location and delete temporary copies.
+            </p>
+            <Button variant="outline" onClick={exportVault}>
+              <Download />
+              Export plaintext CSV
             </Button>
           </div>
         </CardContent>

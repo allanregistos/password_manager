@@ -1,5 +1,4 @@
 import { dataProvider } from "@nocobase/portal-sdk/data";
-import { nocobaseClient } from "@nocobase/portal-sdk/client";
 
 import type { EncryptedRecord, RecordId } from "./vault-types";
 
@@ -32,11 +31,15 @@ export async function listEncryptedRecords(
 
 export async function createEncryptedRecord(
   resource: "pass_folders" | "pass_credentials",
-  values: Omit<EncryptedRecord, "id" | "createdAt" | "updatedAt" | "folder">
+  values: Omit<EncryptedRecord, "id" | "createdAt" | "updatedAt" | "folder">,
+  folderId?: RecordId | null
 ): Promise<EncryptedRecord> {
   const result = await dataProvider.create<EncryptedRecord>({
     resource,
-    variables: values,
+    variables:
+      resource === "pass_credentials"
+        ? { ...values, folderId: folderId === undefined ? null : folderId }
+        : values,
   });
   return result.data;
 }
@@ -44,12 +47,16 @@ export async function createEncryptedRecord(
 export async function updateEncryptedRecord(
   resource: "pass_folders" | "pass_credentials",
   id: RecordId,
-  values: Omit<EncryptedRecord, "id" | "createdAt" | "updatedAt" | "folder">
+  values: Omit<EncryptedRecord, "id" | "createdAt" | "updatedAt" | "folder">,
+  folderId?: RecordId | null
 ): Promise<EncryptedRecord> {
   const result = await dataProvider.update<EncryptedRecord>({
     resource,
     id,
-    variables: values,
+    variables:
+      resource === "pass_credentials"
+        ? { ...values, folderId: folderId === undefined ? null : folderId }
+        : values,
   });
   return result.data;
 }
@@ -61,21 +68,3 @@ export async function deleteEncryptedRecord(
   await dataProvider.deleteOne({ resource, id });
 }
 
-export async function setCredentialFolder(
-  credentialId: RecordId,
-  folderId: RecordId
-): Promise<void> {
-  await nocobaseClient.request(
-    `pass_credentials/${encodeURIComponent(String(credentialId))}/folder:set`,
-    { method: "POST", query: { tk: folderId } }
-  );
-}
-
-export async function removeCredentialFolder(
-  credentialId: RecordId
-): Promise<void> {
-  await nocobaseClient.request(
-    `pass_credentials/${encodeURIComponent(String(credentialId))}/folder:remove`,
-    { method: "POST" }
-  );
-}

@@ -19,10 +19,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { VaultGate } from "@/components/vault/vault-gate";
 import type { CredentialPayload, RecordId } from "@/lib/vault-types";
+import { findDuplicateCredential } from "@/lib/vault-validation";
 import { useVault } from "@/providers/vault-provider";
 
 const EMPTY_CREDENTIAL: CredentialPayload = {
@@ -174,6 +174,16 @@ function CredentialFormContent({ id }: { id?: string }) {
       );
       return;
     }
+    if (values.password.length === 0) {
+      setError(
+        translate(
+          "pm.credential.validation.password",
+          { ns: "starter" },
+          "Enter a password."
+        )
+      );
+      return;
+    }
     if (values.website.trim() && !isWebUrl(values.website.trim())) {
       setError(
         translate(
@@ -193,6 +203,21 @@ function CredentialFormContent({ id }: { id?: string }) {
       category: values.category.trim(),
       tags: [...new Set(tagsText.split(",").map((tag) => tag.trim()).filter(Boolean))],
     };
+    const duplicate = findDuplicateCredential(
+      normalizedValues,
+      credentials,
+      id
+    );
+    if (duplicate) {
+      setError(
+        translate(
+          "pm.credential.validation.duplicate",
+          { ns: "starter" },
+          "A credential with the same website and username already exists."
+        )
+      );
+      return;
+    }
     const selectedFolderId: RecordId | null =
       folderId === "none" ? null : folderId;
 
@@ -309,6 +334,8 @@ function CredentialFormContent({ id }: { id?: string }) {
                       id="credential-password"
                       type={showPassword ? "text" : "password"}
                       autoComplete="new-password"
+                      required
+                      aria-required="true"
                       value={values.password}
                       onChange={(event) => update("password", event.target.value)}
                     />
@@ -333,25 +360,25 @@ function CredentialFormContent({ id }: { id?: string }) {
                 <Label htmlFor="credential-folder">
                   {translate("pm.credential.field.folder", { ns: "starter" }, "Folder")}
                 </Label>
-                <Select value={folderId} onValueChange={(value) => setFolderId(value ?? "none")}>
-                  <SelectTrigger id="credential-folder" className="w-full">
-                    <SelectValue>
-                      {folderId === "none"
-                        ? translate("pm.filters.unfiled", { ns: "starter" }, "Unfiled")
-                        : folders.find((item) => String(item.id) === folderId)?.name ?? ""}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">
-                      {translate("pm.filters.unfiled", { ns: "starter" }, "Unfiled")}
-                    </SelectItem>
-                    {folders.map((folder) => (
-                      <SelectItem key={folder.id} value={String(folder.id)}>
-                        {folder.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <select
+                  id="credential-folder"
+                  value={folderId}
+                  onChange={(event) => setFolderId(event.target.value)}
+                  className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm outline-none [color-scheme:light] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-popover dark:[color-scheme:dark]"
+                >
+                  <option value="none" className="bg-popover text-popover-foreground">
+                    {translate("pm.filters.unfiled", { ns: "starter" }, "Unfiled")}
+                  </option>
+                  {folders.map((folder) => (
+                    <option
+                      key={folder.id}
+                      value={String(folder.id)}
+                      className="bg-popover text-popover-foreground"
+                    >
+                      {folder.name}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="credential-tags">
