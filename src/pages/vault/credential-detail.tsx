@@ -111,7 +111,12 @@ function CredentialDetail() {
       closeLabel={translate("buttons.close", "Close")}
       closeTo={returnTo}
       nested={nested}
-      actions={<CredentialDetailActions id={id} />}
+      actions={
+        <CredentialDetailActions
+          id={id}
+          onEdit={() => setShowPassword(false)}
+        />
+      }
     >
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
         {!credential ? (
@@ -290,7 +295,13 @@ function CredentialDetail() {
   );
 }
 
-function CredentialDetailActions({ id }: { id?: string }) {
+function CredentialDetailActions({
+  id,
+  onEdit,
+}: {
+  id?: string;
+  onEdit(): void;
+}) {
   const translate = useTranslate();
   const navigate = useNavigate();
   const location = useLocation();
@@ -304,6 +315,7 @@ function CredentialDetailActions({ id }: { id?: string }) {
   if (!credential) return null;
 
   const edit = () => {
+    onEdit();
     navigate("edit", {
       state: createRouteSurfaceNavigationState(location),
     });
